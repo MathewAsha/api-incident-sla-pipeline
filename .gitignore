@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Secrets & local config
+.env
+
+# Local databases & generated outputs
+data/*.db
+data/*.sqlite
+reports/*.csv

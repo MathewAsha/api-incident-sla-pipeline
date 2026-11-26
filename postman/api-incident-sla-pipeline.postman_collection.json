@@ -1,0 +1,97 @@
+{
+  "info": {
+    "_postman_id": "a7c4e9d2-6b3f-4c2a-9c51-1180a4b29f10",
+    "name": "Enterprise SaaS API Incident & SLA Pipeline",
+    "description": "Postman collection for testing inbound incident ingestion (GitHub REST API) and outbound SLA breach webhook alerts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://api.github.com"
+    },
+    {
+      "key": "repo",
+      "value": "pallets/flask"
+    },
+    {
+      "key": "per_page",
+      "value": "25"
+    },
+    {
+      "key": "api_token",
+      "value": ""
+    },
+    {
+      "key": "webhook_url",
+      "value": "https://httpbin.org/post"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Fetch Paginated Incidents (GET)",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/vnd.github+json"
+          },
+          {
+            "key": "User-Agent",
+            "value": "api-incident-sla-pipeline/1.0"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/repos/{{repo}}/issues?state=all&per_page={{per_page}}&page=1",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "repos",
+            "{{repo}}",
+            "issues"
+          ],
+          "query": [
+            {
+              "key": "state",
+              "value": "all"
+            },
+            {
+              "key": "per_page",
+              "value": "{{per_page}}"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            }
+          ]
+        },
+        "description": "Fetches paginated repository issues used by src/api_client.py. Add your GitHub PAT to {{api_token}} and enable Bearer Auth if testing high request volumes."
+      }
+    },
+    {
+      "name": "2. Send SLA Breach Webhook Alert (POST)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"event\": \"sla_breach_alert\",\n  \"source\": \"api-incident-sla-pipeline\",\n  \"generated_at\": \"2026-11-27T04:00:00+00:00\",\n  \"breach_count\": 1,\n  \"incidents\": [\n    {\n      \"incident_id\": 6146,\n      \"severity\": \"P3\",\n      \"state\": \"open\",\n      \"resolution_hours\": 2091.33,\n      \"sla_target_hours\": 72.0,\n      \"hours_over_sla\": 2019.33,\n      \"reporter\": \"hoodmane\",\n      \"title\": \"Add Cloudflare to Flask Hosting Platforms docs?\"\n    }\n  ]\n}"
+        },
+        "url": {
+          "raw": "{{webhook_url}}",
+          "host": [
+            "{{webhook_url}}"
+          ]
+        },
+        "description": "Simulates the outbound JSON alert sent by src/notifier.py when one or more incidents exceed their SLA target."
+      }
+    }
+  ]
+}
