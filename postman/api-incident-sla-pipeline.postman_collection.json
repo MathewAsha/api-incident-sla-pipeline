@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7c4e9d2-6b3f-4c2a-9c51-1180a4b29f10",
     "name": "Enterprise SaaS API Incident & SLA Pipeline",
-    "description": "Postman collection for testing inbound incident ingestion (GitHub REST API) and outbound SLA breach webhook alerts.",
+    "description": "Postman collection with automated JavaScript test assertions for inbound incident ingestion (GitHub REST API) and outbound SLA breach webhook alerts.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -30,6 +30,31 @@
   "item": [
     {
       "name": "1. Fetch Paginated Incidents (GET)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Response is a JSON array with issue fields', function () {",
+              "    const data = pm.response.json();",
+              "    pm.expect(data).to.be.an('array');",
+              "    if (data.length > 0) {",
+              "        pm.expect(data[0]).to.have.property('number');",
+              "        pm.expect(data[0]).to.have.property('title');",
+              "        pm.expect(data[0]).to.have.property('created_at');",
+              "    }",
+              "});",
+              "pm.test('Rate-limit header is present', function () {",
+              "    pm.response.to.have.header('X-RateLimit-Remaining');",
+              "});"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "GET",
         "header": [
@@ -67,11 +92,31 @@
             }
           ]
         },
-        "description": "Fetches paginated repository issues used by src/api_client.py. Add your GitHub PAT to {{api_token}} and enable Bearer Auth if testing high request volumes."
+        "description": "Fetches paginated repository issues used by src/api_client.py and runs automated status, schema, and rate-limit assertions."
       }
     },
     {
       "name": "2. Send SLA Breach Webhook Alert (POST)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Webhook receiver returned 2xx', function () {",
+              "    pm.expect(pm.response.code).to.be.within(200, 299);",
+              "});",
+              "pm.test('Echoed JSON matches SLA breach alert schema', function () {",
+              "    const body = pm.response.json();",
+              "    if (body.json) {",
+              "        pm.expect(body.json.event).to.eql('sla_breach_alert');",
+              "        pm.expect(body.json.breach_count).to.be.above(0);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
       "request": {
         "method": "POST",
         "header": [
@@ -90,7 +135,7 @@
             "{{webhook_url}}"
           ]
         },
-        "description": "Simulates the outbound JSON alert sent by src/notifier.py when one or more incidents exceed their SLA target."
+        "description": "Simulates the outbound JSON alert defined in openapi.yaml and sent by src/notifier.py when incidents exceed SLA targets."
       }
     }
   ]

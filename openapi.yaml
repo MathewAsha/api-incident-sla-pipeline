@@ -1,0 +1,92 @@
+openapi: 3.0.3
+info:
+  title: Enterprise SaaS SLA Breach Webhook API
+  version: 1.0.0
+  description: >
+    OpenAPI contract for the outbound JSON webhook alert payload produced by
+    src/notifier.py when one or more incidents exceed their P1-P3 SLA targets.
+paths:
+  /webhooks/sla-breach:
+    post:
+      summary: Receive an SLA breach alert payload
+      operationId: receiveSlaBreachAlert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SlaBreachAlertPayload"
+            example:
+              event: sla_breach_alert
+              source: api-incident-sla-pipeline
+              generated_at: "2026-11-27T04:00:00+00:00"
+              breach_count: 1
+              incidents:
+                - incident_id: 6146
+                  severity: P3
+                  state: open
+                  resolution_hours: 2091.33
+                  sla_target_hours: 72.0
+                  hours_over_sla: 2019.33
+                  reporter: hoodmane
+                  title: "Add Cloudflare to Flask Hosting Platforms docs?"
+      responses:
+        "200":
+          description: Webhook alert accepted by downstream receiver
+        "400":
+          description: Invalid JSON payload
+components:
+  schemas:
+    SlaBreachAlertPayload:
+      type: object
+      required: [event, source, generated_at, breach_count, incidents]
+      properties:
+        event:
+          type: string
+          example: sla_breach_alert
+        source:
+          type: string
+          example: api-incident-sla-pipeline
+        generated_at:
+          type: string
+          format: date-time
+        breach_count:
+          type: integer
+          minimum: 1
+        incidents:
+          type: array
+          items:
+            $ref: "#/components/schemas/BreachedIncident"
+    BreachedIncident:
+      type: object
+      required:
+        - incident_id
+        - severity
+        - state
+        - resolution_hours
+        - sla_target_hours
+        - hours_over_sla
+        - reporter
+        - title
+      properties:
+        incident_id:
+          type: integer
+        severity:
+          type: string
+          enum: [P1, P2, P3]
+        state:
+          type: string
+          enum: [open, closed]
+        resolution_hours:
+          type: number
+          format: float
+        sla_target_hours:
+          type: number
+          format: float
+        hours_over_sla:
+          type: number
+          format: float
+        reporter:
+          type: string
+        title:
+          type: string
